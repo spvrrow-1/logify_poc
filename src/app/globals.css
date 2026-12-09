@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --color-surface-950: #09090f;
+  --color-surface-900: #0f0f17;
+  --color-surface-850: #14141f;
+  --color-surface-800: #1a1a28;
+  --color-surface-700: #252536;
+  --color-surface-600: #32324a;
+  --color-ink-100: #f1f1f7;
+  --color-ink-300: #b6b6c9;
+  --color-ink-500: #7c7c94;
+  --color-accent-400: #8b8bff;
+  --color-accent-500: #6d6dfa;
+  --color-accent-600: #5757e8;
+  --color-success-400: #4ade80;
+  --color-warn-400: #fbbf24;
+  --color-danger-400: #f87171;
+}
+
+body {
+  background: var(--color-surface-950);
+  color: var(--color-ink-100);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+::selection {
+  background: var(--color-accent-600);
+  color: white;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fade-up 0.25s ease-out; }
+
+/* Responsive day grid. Below sm the table reflows into one card per day and
+   each cell labels itself from data-label, so the editor stays usable on a
+   phone without maintaining a second markup tree for mobile. */
+@media (max-width: 639px) {
+  .day-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-500);
+  }
+  .day-table td:empty {
+    display: none;
+  }
+}
+
+.portal-drawer::backdrop { background: rgb(0 0 0 / 55%); }
+.portal-drawer[open] { animation: drawer-in 180ms ease-out; }
+@keyframes drawer-in { from { transform: translateX(-24px); opacity: 0.6; } to { transform: translateX(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .portal-drawer[open] { animation: none; }
+}
+.timeoff-surface :is(a, button, input, textarea, select):focus-visible,
+.portal-drawer :is(a, button):focus-visible {
+  outline: 2px solid var(--color-accent-400);
+  outline-offset: 3px;
+}
+.timeoff-surface input[type="date"] { color-scheme: dark; }

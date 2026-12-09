@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+  // `native` alone is not enough: it is resolved at generate time and falls back
+  // to debian-openssl-1.1.x whenever OS detection fails. Both Debian 12 targets
+  // are listed explicitly so the correct engine ships regardless of build host.
+  binaryTargets = ["native", "linux-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+// SQL Server note: a bare `String` maps to NVARCHAR(1000) — 2000 bytes, which
+// exceeds the index key limit (900 bytes clustered, 1700 nonclustered). Every
+// column in a primary key, unique constraint or composite unique therefore
+// carries an explicit @db.NVarChar(n). Sizes match the data: cuid() is 25 chars,
+// session tokens are 64 hex chars, ISO dates are 10. Foreign key columns must
+// declare the same type as the primary key they reference.
+
+// Accounts are created by the Entra ID callback on first sign-in; there is no
+// password and no self-registration form.
+model User {
+  id                String   @id @default(cuid()) @db.NVarChar(30)
+  email             String   @unique @db.NVarChar(320)
+  firstName         String
+  lastName          String
+  role              String   @default("developer") // admin | developer
+  // Exactly one account carries this flag: the bootstrap admin, or whoever it
+  // was handed to. It only unlocks role management — everything else a normal
+  // admin can do, a superadmin can do too, and vice versa.
+  isSuperAdmin      Boolean  @default(false)
+  // A new sign-in lands as pending and waits in the admin approval queue.
+  // "rejected" doubles as "deactivated" — both mean no access.
+  status            String   @default("pending") // pending | approved | rejected
+  // A new account starts with a name guessed from the token claims or the
+  // email address; the owner confirms it once before using the app, because
+  // it is printed on every timesheet PDF.
+  nameConfirmed     Boolean  @default(false)
+  signatureImagePath String?
+  createdAt         DateTime @default(now())
+
+  timeOffSyncEnabled Boolean @default(true)
+  timeOffRevision    Int     @default(0)
+  timeOffEntries    TimeOffEntry[]
+  timeOffAllowances TimeOffAllowance[]
+
+  timesheets Timesheet[]
+  sessions   Session[]
+}
+
+model Session {
+  token     String   @id @db.NVarChar(64)
+  userId    String   @db.NVarChar(30)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Client {
+  id     String  @id @default(cuid()) @db.NVarChar(30)
+  name   String  @unique @db.NVarChar(200)
+  active Boolean @default(true)
+
+  timesheets Timesheet[]
+}
+
+model Timesheet {
+  id                String    @id @default(cuid()) @db.NVarChar(30)
+  userId            String    @db.NVarChar(30)
+  clientId          String    @db.NVarChar(30)
+  month             Int
+  year              Int
+  showProjectColumn Boolean   @default(false)
+  showCommentColumn Boolean   @default(false)
+  showProjectBreakdown Boolean @default(false)
+  consentChecked    Boolean   @default(false)
+  consentCheckedAt  DateTime?
+  // An admin can freeze a timesheet outright. Locked means locked: nobody
+  // edits it, admins included — an admin unlocks it first.
+  lockedAt          DateTime?
+  lockedByUserId    String?   @db.NVarChar(30)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Required: every timesheet is billed to a client. NoAction rather than the
+  // original SET NULL, which a NOT NULL column cannot satisfy — a client in
+  // use simply cannot be deleted.
+  client  Client     @relation(fields: [clientId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  entries DayEntry[]
+
+  @@unique([userId, clientId, year, month])
+}
+
+model DayEntry {
+  id          String  @id @default(cuid()) @db.NVarChar(30)
+  timesheetId String  @db.NVarChar(30)
+  date        String  @db.NVarChar(10) // ISO YYYY-MM-DD
+  hours       Float   @default(0)
+  category    String  @default("none") // none | holiday | timeoff | other
+  // Projects are real rows, not free text: the breakdown tables group by them
+  // and a rename has to reach every timesheet that used the project.
+  projectOptionId String? @db.NVarChar(30)
+  comment     String?
+
+  timesheet     Timesheet      @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
+  projectOption ProjectOption? @relation(fields: [projectOptionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  timeOffSync TimeOffSync?
+
+  @@unique([timesheetId, date])
+}
+
+// `name` carries no @unique: uniqueness has to ignore soft-deleted rows, which
+// only a filtered index can express. The migration creates
+// `ProjectOption_name_active_key` as UNIQUE ... WHERE [deletedAt] IS NULL, so
+// a deleted project's name can be used again. Look rows up with findFirst,
+// never findUnique({ where: { name } }).
+model ProjectOption {
+  id              String    @id @default(cuid()) @db.NVarChar(30)
+  name            String    @db.NVarChar(200)
+  // Optional on purpose: not every project has a BA number, and two different
+  // projects may share one.
+  baNumber        String?   @db.NVarChar(20)
+  active          Boolean   @default(true)
+  // Soft delete. Deleted projects vanish from the admin list and the
+  // autocomplete but keep their name on the timesheets that reference them.
+  deletedAt       DateTime?
+  createdByUserId String?   @db.NVarChar(30)
+  createdAt       DateTime  @default(now())
+
+  entries DayEntry[]
+}
+
+// Append-only. Nothing in the app updates or deletes a row here — that is the
+// whole point of a log. Actor and subject names are snapshots rather than
+// relations, so an entry stays readable after an account is renamed.
+model AuditLog {
+  id            String   @id @default(cuid()) @db.NVarChar(30)
+  at            DateTime @default(now())
+  actorUserId   String?  @db.NVarChar(30)
+  actorName     String   @db.NVarChar(200)
+  // Machine-readable verb, e.g. entries.bulk_edit, timesheet.lock, user.role.
+  action        String   @db.NVarChar(60)
+  // One human-readable sentence. Rendered as-is, so it carries the before and
+  // after values rather than making the reader join tables.
+  summary       String   @db.NVarChar(1000)
+  // Whose record this concerns: what a developer's own history filters on.
+  subjectUserId String?  @db.NVarChar(30)
+  timesheetId   String?  @db.NVarChar(30)
+
+  @@index([at])
+  @@index([subjectUserId])
+  @@index([timesheetId])
+}
+
+model HolidayCache {
+  year      Int      @id
+  // A year of Nager.Date holidays exceeds the NVARCHAR(1000) default and would
+  // be silently truncated.
+  json      String   @db.NVarChar(Max)
+  fetchedAt DateTime @default(now())
+}
+
+// Vacation is person-level, never client-level. Dates are full working days;
+// no request/approval lifecycle. Soft deletion preserves the tracking history.
+model TimeOffEntry {
+  id        String @id @default(cuid()) @db.NVarChar(30)
+  userId    String @db.NVarChar(30)
+  user      User @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  startDate String @db.NVarChar(10)
+  endDate   String @db.NVarChar(10)
+  kind      String @db.NVarChar(10) // paid | unpaid
+  note      String? @db.NVarChar(500)
+  version   Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  days      TimeOffDay[]
+  @@index([userId, startDate])
+}
+
+// Snapshot the counted dates so a later holiday API change cannot silently
+// rewrite somebody's balance. The unique index also prevents concurrent overlap.
+model TimeOffDay {
+  id      String @id @default(cuid()) @db.NVarChar(30)
+  entryId String @db.NVarChar(30)
+  entry   TimeOffEntry @relation(fields: [entryId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  userId  String @db.NVarChar(30)
+  date    String @db.NVarChar(10)
+  @@unique([userId, date])
+  @@index([entryId])
+}
+
+model TimeOffAllowance {
+  userId String @db.NVarChar(30)
+  year   Int
+  days   Decimal @db.Decimal(6, 2)
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([userId, year])
+}
+
+// Keep original work values for cancellation or disabling sync. Comments stay
+// user-owned. A scalar source id retains provenance after a source is removed.
+model TimeOffSync {
+  dayEntryId String @id @db.NVarChar(30)
+  dayEntry DayEntry @relation(fields: [dayEntryId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sourceEntryId String @db.NVarChar(30)
+  originalHours Float
+  originalCategory String @db.NVarChar(20)
+  originalProjectOptionId String? @db.NVarChar(30)
+  appliedCategory String @db.NVarChar(20)
+}

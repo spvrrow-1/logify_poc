@@ -1,0 +1,28 @@
+# The repo-root .gitignore ignores lib/ (Python convention) — re-include ours.
+!src/lib/
+
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets: only .env.example (placeholders) is committed.
+.env
+.env.*
+!.env.example
+
+# Databases (the generated SQLite demo schema and database live in prisma/demo/)
+prisma/demo/
+*.db
+*.db-journal
+*.sqlite
+
+# Local signature uploads, logs, editor/agent files
+storage/
+*.log
+npm-debug.log*
+.DS_Store
+.claude/
+.vscode/
+.idea/
+coverage/
