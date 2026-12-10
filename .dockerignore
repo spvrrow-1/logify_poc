@@ -7,7 +7,6 @@ storage
 prisma/demo
 *.db
 *.db-journal
-.claude
 Dockerfile
 .dockerignore
 NOTES.md
