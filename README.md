@@ -12,7 +12,7 @@ I wanted one place where developers log their hours, sign the month and get a PD
 
 ## What it does
 
-- One timesheet per person, client and month. Working days start at 8 hours, weekends and Bavarian public holidays at 0 (holidays come from the Nager.Date API and are cached in the database).
+- One timesheet per person, each month. Working days start at 8 hours, weekends and Bavarian public holidays at 0 (holidays come from the Nager.Date API and are cached in the database).
 - Fast month editing: select a range of days and apply a project, category or hours, copy projects from the previous month, paste a column of numbers, undo for bulk changes.
 - Submitting a month needs an uploaded signature image. The signed sheet is exported as a PDF with Puppeteer, optionally with a breakdown table per project and per BA number.
 - Admin views: all timesheets with filters, lock a sheet or a whole month, merge several sheets into one PDF, manage clients, projects and accounts, approve new accounts.
