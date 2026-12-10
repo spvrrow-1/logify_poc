@@ -3,7 +3,7 @@
 // Portions Copyright (c) 2026 Deep Network GmbH
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, revokeUserSessions } from "@/lib/auth";
 import { normalizeNamePart } from "@/lib/names";
 import { handleApiError, jsonError } from "@/lib/api";
 import { recordAudit } from "@/lib/audit";
@@ -55,6 +55,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     await prisma.user.update({ where: { id }, data });
+
+    // A deactivated or re-queued account loses its open sessions right away.
+    if (changesStatus && data.status !== "approved") await revokeUserSessions(id);
 
     if (changesStatus) {
       await recordAudit({

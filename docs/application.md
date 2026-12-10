@@ -3,8 +3,10 @@
 ## Signing in
 
 There is no password and no registration form. "Sign in with Microsoft" is the
-only way in. The session that results is a random token in an httpOnly cookie,
-backed by a `Session` row and valid for 30 days.
+only way in. The ID token from Microsoft is checked against the tenant's
+signing keys (JWKS) before anything else happens. The session that results is a
+random token in an httpOnly cookie, backed by a `Session` row and valid for 12
+hours. When a sign-in changes someone's role, their older sessions are deleted.
 
 The callback matches on the email in the token and creates the account if it
 does not exist. That means signing in successfully and having access are two
@@ -41,8 +43,9 @@ created `approved` and can work immediately.
 
 The role cannot be changed through the API (`PATCH /api/admin/users/[id]`
 answers 409 for `role`). The last approved admin cannot be deactivated.
-`User.isSuperAdmin` is a leftover column from an earlier design and is not
-used for any permission check.
+Role and status are read from the database on every request, so a status
+change by an admin applies immediately; setting someone to `pending` or
+`rejected` also ends their sessions.
 
 ## Tabs
 
@@ -259,7 +262,7 @@ HolidayCache   (standalone, keyed by year)
 | Model | Notes |
 | --- | --- |
 | `User` | `role` (admin/developer), `status` (pending/approved/rejected), `nameConfirmed`, `signatureImagePath` |
-| `Session` | 64-hex token as primary key, 30-day expiry, cascades with the user |
+| `Session` | 64-hex token as primary key, 12-hour expiry, cascades with the user |
 | `Client` | Unique name, `active` flag |
 | `Timesheet` | Unique per (user, client, year, month). Carries the three column toggles, consent, and the admin lock |
 | `DayEntry` | Unique per (timesheet, date). Date is an ISO string, not a `DateTime` |

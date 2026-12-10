@@ -7,13 +7,18 @@ import { randomBytes } from "crypto";
 import type { User } from "@prisma/client";
 import { prisma } from "./db";
 import { isDemoMode } from "./demo";
+import { SESSION_COOKIE } from "./session-cookie";
 
-const SESSION_COOKIE = "logify_session";
-const SESSION_DAYS = 30;
+export { SESSION_COOKIE };
+
+// One working day. The role mirrors an Entra ID group and is only re-read at
+// sign-in, so the session length is the longest a removed admin can keep
+// admin rights on a session that was open at the time.
+export const SESSION_HOURS = 12;
 
 export async function createSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000);
   await prisma.session.create({ data: { token, userId, expiresAt } });
   // Secure outside the local demo. Most browsers exempt localhost anyway, but
   // not all of them do, and the demo only ever listens on 127.0.0.1.
@@ -35,6 +40,15 @@ export async function destroySession(): Promise<void> {
   }
 }
 
+// Ends every session of one person, e.g. after their role or status changed.
+export async function revokeUserSessions(userId: string): Promise<number> {
+  const { count } = await prisma.session.deleteMany({ where: { userId } });
+  return count;
+}
+
+// The user row, with role and status, is read from the database on every
+// request rather than stored in the session, so a change to either applies
+// to the very next request.
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -42,7 +56,11 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     where: { token },
     include: { user: true },
   });
-  if (!session || session.expiresAt < new Date()) return null;
+  if (!session) return null;
+  if (session.expiresAt <= new Date()) {
+    await prisma.session.deleteMany({ where: { token } });
+    return null;
+  }
   return session.user;
 });
 
