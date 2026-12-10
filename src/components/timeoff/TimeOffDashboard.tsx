@@ -33,20 +33,21 @@ export default function TimeOffDashboard({ initial, employeeName, readOnly = fal
   const base = readOnly ? "/api/admin/timeoff/" + employeeId : "/api/timeoff";
   async function refresh() { setData(await request(base + "?year=" + data.year)); }
 
+  const editingId = editing?.id;
   useEffect(() => {
     if (readOnly) return;
     const controller = new AbortController();
     setPreview({ key: previewKey, loading: true });
     const timer = setTimeout(async () => {
       try {
-        const result = await request("/api/timeoff/preview?" + new URLSearchParams({ startDate: form.startDate, endDate: form.endDate, ...(editing ? { entryId: editing.id } : {}) }), { signal: controller.signal });
+        const result = await request("/api/timeoff/preview?" + new URLSearchParams({ startDate: form.startDate, endDate: form.endDate, ...(editingId ? { entryId: editingId } : {}) }), { signal: controller.signal });
         if (!controller.signal.aborted) setPreview({ key: previewKey, count: result.count });
       } catch (reason) {
         if (!controller.signal.aborted) setPreview({ key: previewKey, error: reason instanceof Error ? reason.message : "Day count unavailable." });
       }
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [form.startDate, form.endDate, editing?.id, previewKey, readOnly]);
+  }, [form.startDate, form.endDate, editingId, previewKey, readOnly]);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();

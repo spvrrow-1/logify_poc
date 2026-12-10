@@ -83,8 +83,12 @@ export function balanceForYear(days: { date: string; kind: LeaveKind }[], year: 
   for (const [date, kind] of unique) {
     const day = { date, kind };
     if (!day.date.startsWith(String(year) + "-")) continue;
-    if (day.kind === "paid") day.date <= today ? result.paidTaken++ : result.paidPlanned++;
-    else day.date <= today ? result.unpaidTaken++ : result.unpaidPlanned++;
+    const taken = day.date <= today;
+    if (day.kind === "paid") {
+      if (taken) result.paidTaken++;
+      else result.paidPlanned++;
+    } else if (taken) result.unpaidTaken++;
+    else result.unpaidPlanned++;
   }
   if (allowance !== null) result.remaining = Math.round((allowance - result.paidTaken - result.paidPlanned) * 100) / 100;
   return result;
