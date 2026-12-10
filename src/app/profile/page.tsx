@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import { requireApprovedPageUser } from "@/lib/pageAuth";
 import AppShell from "@/components/AppShell";
 import SignatureUpload from "@/components/SignatureUpload";

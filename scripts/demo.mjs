@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
 // `npm run demo`: local demo with SQLite and fictional sample data.
 //
 //   1. builds prisma/demo/schema.prisma (SQLite copy of the real schema)

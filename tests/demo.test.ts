@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isDemoAccount, isDemoMode } from "../src/lib/demo";
 

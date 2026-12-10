@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import { describe, expect, it } from "vitest";
 import { allowanceValue, balanceForYear, berlinToday, calendarDates, dateOnly, planSync, workingDates, type SyncRow, type SyncSource } from "../src/lib/timeoff-rules";
 

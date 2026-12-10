@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 // Microsoft Entra ID (Azure AD) SSO configuration. This is the only way into
 // the app, so leaving these unset locks everyone out of a deployed instance;
 // the login page says so instead of failing silently.

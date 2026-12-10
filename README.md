@@ -80,6 +80,10 @@ For a real setup, copy `.env.example` to `.env`, point `DATABASE_URL` at SQL Ser
 
 ## Status
 
-This is a proof of concept based on an internal tool I built as a working student. For the public version I removed the company name, real clients, projects and people, the Azure infrastructure (private network, VPN, reverse proxy, deployment pipeline) and the internal documentation. I added the demo mode, the SQLite setup and the fictional seed data so it can run without any company account.
+This is a proof of concept based on an internal tool I built as a working student. For the public version I removed real clients, projects and people, the Azure infrastructure (private network, VPN, reverse proxy, deployment pipeline) and the internal documentation. I added the demo mode, the SQLite setup and the fictional seed data so it can run without any company account.
 
 What I would do next: verify the ID token signature via JWKS, add rate limiting and shorter sessions that rotate on role changes, run integration tests against a real SQL Server container, and drop the unused `isSuperAdmin` column.
+
+## License
+
+This is a logical fork of an internal tool I built as a working student at Deep Network GmbH. The original code is MIT-licensed by Deep Network GmbH (see [LICENSE-DEEPNETWORK](LICENSE-DEEPNETWORK)). My changes and additions are MIT-licensed under my name (see [LICENSE](LICENSE)). Source files say which notice applies in their header.

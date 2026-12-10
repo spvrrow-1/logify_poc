@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ cache: { findUnique: vi.fn(), upsert: vi.fn() } }));
 vi.mock("@/lib/db", () => ({ prisma: { holidayCache: h.cache } }));

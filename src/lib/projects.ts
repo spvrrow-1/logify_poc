@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 // Shared normalisation so the admin form and the timesheet's inline "add as a
 // new project" flow store identical values.
 export function normalizeProjectName(value: unknown): string {

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import { COMPANY } from "@/lib/company";
 
 // Server component only: it reads COMPANY, which comes from server-side env.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdminPageUser } from "@/lib/pageAuth";

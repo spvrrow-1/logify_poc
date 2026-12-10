@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import { Prisma, type User } from "@prisma/client";
 import { prisma } from "./db";
 import { getBavarianHolidays } from "./holidays";

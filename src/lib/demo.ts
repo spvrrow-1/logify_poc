@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
 import { getEntraConfig } from "./entra";
 
 // Local demo mode: a one-click sign-in as one of the seeded, fictional accounts,

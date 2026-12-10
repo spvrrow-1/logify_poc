@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 // ä->ae, ö->oe, ü->ue, ß->ss (uppercase forms handled before lowercasing),
 // spaces -> hyphens, everything else non-alphanumeric stripped.
 export function slugify(input: string): string {

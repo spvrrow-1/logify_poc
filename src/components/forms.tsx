@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 export const inputClass =
   "w-full rounded-lg border border-surface-600 bg-surface-850 px-3.5 py-2.5 text-sm text-ink-100 placeholder-ink-500 outline-none transition focus:border-accent-500 focus:ring-2 focus:ring-accent-500/30";
 

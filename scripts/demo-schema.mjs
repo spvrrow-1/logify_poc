@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
 // Builds prisma/demo/schema.prisma, a SQLite copy of prisma/schema.prisma for
 // the local demo. The production schema stays the single source of truth; this
 // script only swaps the datasource and strips the SQL Server column types

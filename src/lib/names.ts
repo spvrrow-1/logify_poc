@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 // "erika muster" / "ERIKA MUSTER" -> "Erika Muster". Also handles hyphenated
 // parts ("anna-lena" -> "Anna-Lena") since those are legal name forms.
 export function normalizeNamePart(input: string): string {

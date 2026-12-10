@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 /** Full-day tracking rules. Pure functions keep calendar and budget tests independent of SQL. */
 export type LeaveKind = "paid" | "unpaid";
 

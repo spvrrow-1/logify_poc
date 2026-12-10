@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Luca Knaak
+# Portions Copyright (c) 2026 Deep Network GmbH
 # Applies pending Prisma migrations, then starts the Next.js server.
 # Safe to re-run: `migrate deploy` only applies migrations not yet recorded in
 # the _prisma_migrations table, and never prompts or drops data.

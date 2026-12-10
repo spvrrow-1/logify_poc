@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import { deflateSync, crc32 } from "node:zlib";
 import { prisma } from "../src/lib/db";
 import { createTimesheet } from "../src/lib/timesheets";

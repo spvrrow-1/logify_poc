@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import AuthCard from "@/components/AuthCard";
 import { prisma } from "@/lib/db";
 import { DEMO_EMAIL_DOMAIN, isDemoMode } from "@/lib/demo";

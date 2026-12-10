@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import type { User } from "@prisma/client";
 import PortalShell from "./PortalShell";
 import { COMPANY } from "@/lib/company";

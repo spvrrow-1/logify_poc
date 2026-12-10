@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ db: {} as Record<string, any>, holidays: vi.fn() }));
 vi.mock("@/lib/db", () => ({ prisma: h.db }));

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import puppeteer, { type Browser } from "puppeteer";
 import { prisma } from "../db";
 import { renderTimesheetSection, wrapDocument, type TimesheetWithRelations } from "./template";

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import AuthCard from "@/components/AuthCard";

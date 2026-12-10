@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Luca Knaak
+// Portions Copyright (c) 2026 Deep Network GmbH
 import type { Client, DayEntry, Timesheet, User } from "@prisma/client";
 import { COMPANY } from "../company";
 import { computeBaBreakdown, computeProjectBreakdown, type BreakdownRow, type ProjectRef } from "../breakdown";
