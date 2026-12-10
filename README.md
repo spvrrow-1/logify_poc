@@ -19,19 +19,23 @@ I wanted one place where developers log their hours, sign the month and get a PD
 
 ## How it works
 
-Next.js 15 (App Router) with React 19 and TypeScript, Tailwind CSS 4, Prisma 6. Production runs on SQL Server; the local demo uses SQLite. Tests run on Vitest.
+Next.js 15 (App Router) with React 19 and TypeScript, Tailwind CSS 4, Prisma 6. Production runs on SQL Server; the local demo uses SQLite. Tests run on Vitest, partly property-based with fast-check.
 
-Pages are server components that read the session and check the role before rendering. All writes go through route handlers under `src/app/api`, and each handler checks the session and role again on its own. The business rules (editable-month window, locks, vacation counting, sync) live in `src/lib` and are covered by unit tests with mocked database access. Signature images go to Azure Blob Storage when it is configured, otherwise to a local `storage/` folder. Submission e-mails go through Resend if an API key is set, otherwise they are only logged.
+Pages are server components that read the session and check the role before rendering. All writes go through route handlers under `src/app/api`, and each handler checks the session and role again on its own. A middleware in front of all routes handles the CSRF check, rate limits and the Content Security Policy. The business rules (editable-month window, locks, vacation counting, sync) live in `src/lib` and are covered by unit tests with mocked database access. Signature images go to Azure Blob Storage when it is configured, otherwise to a local `storage/` folder. Submission e-mails go through Resend if an API key is set, otherwise they are only logged.
 
 Some background notes are in `docs/` (`application.md`, `design-decisions.md`, `timeoff.md`).
 
 ## Security
 
-**Sign-in.** In a real deployment the only way in is Microsoft Entra ID: OAuth 2.0 authorization code flow with PKCE and a `state` check, as a confidential client. The callback checks `aud`, `tid` and `exp` of the ID token. A new account starts as `pending` until an admin approves it. In demo mode there is a one-click login for the seeded fictional accounts instead (see below).
+**Sign-in.** In a real deployment the only way in is Microsoft Entra ID: OAuth 2.0 authorization code flow with PKCE, `state` and `nonce`, as a confidential client. The callback verifies the ID token signature against the tenant's published keys (JWKS, with `jose`) and checks issuer, audience, tenant, expiry and nonce. A new account starts as `pending` until an admin approves it. In demo mode there is a one-click login for the seeded fictional accounts instead (see below), and nothing is sent to Microsoft.
 
-**Sessions.** A random 32-byte token in an `httpOnly`, `SameSite=Lax`, `Secure` cookie, stored server-side in a `Session` table, valid for 30 days. Logout deletes the row.
+**Sessions.** A random 32-byte token in an `httpOnly`, `SameSite=Lax`, `Secure` cookie, stored server-side in a `Session` table, valid for 12 hours. Logout deletes the row.
 
-**Roles.** `developer` and `admin`. Admin is not set in the app. It mirrors membership of one Entra ID security group from the `groups` claim and is re-read on every sign-in. If the group ID is not configured, nobody is admin. Developers can only read and edit their own timesheets, signatures and vacation; this is checked in the API routes, not only in the UI.
+**Roles.** `developer` and `admin`. Admin is not set in the app. It mirrors membership of one Entra ID security group from the `groups` claim and is re-read on every sign-in. If the group ID is not configured, nobody is admin. Role and status are read from the database on every request. A sign-in that changes the role ends all older sessions of that person, and so does an admin setting an account back to pending or rejected. Developers can only read and edit their own timesheets, signatures and vacation; this is checked in the API routes, not only in the UI.
+
+**CSRF.** Every POST, PUT, PATCH and DELETE goes through `src/middleware.ts`, which lets it pass only when `Sec-Fetch-Site` or the `Origin` header shows that it came from the app's own pages. Requests without either header are refused. This comes on top of the `SameSite=Lax` cookie.
+
+**Rate limiting.** Also in the middleware: 30 sign-in requests per minute per client IP, 20 PDF exports and 300 writes per minute per session. Above that the API answers 429 with `Retry-After`.
 
 **Payroll API.** A separate bearer token (`PAYROLL_API_TOKEN`). The route reads no cookies at all. Tokens shorter than 32 characters disable the endpoint, and the comparison uses SHA-256 digests with `timingSafeEqual`.
 
@@ -39,15 +43,12 @@ Some background notes are in `docs/` (`application.md`, `design-decisions.md`, `
 
 **Secrets.** Only through environment variables. `.env.example` contains placeholders, `.env*` is git-ignored, and the repo was scanned with gitleaks before publishing. In Azure, Blob Storage is reached with a managed identity instead of an account key.
 
-**Other measures.** Signature uploads accept PNG and JPEG only (SVG was removed because it can carry script), max 2 MB, served only through an auth-checked route. Response headers set a CSP, `X-Frame-Options: DENY`, `nosniff` and HSTS.
+**Other measures.** Signature uploads are recognised by their first bytes and must be PNG or JPEG; the MIME type and file name sent by the browser are ignored. Max 2 MB, served only through an auth-checked route. The Content Security Policy is built per request with a script nonce, so the browser runs no script the server did not render for that page. Other headers: `X-Frame-Options: DENY`, `nosniff` and HSTS.
 
-**Known limits.**
-- The ID token signature is not verified against Microsoft's keys. The token comes straight from the token endpoint over TLS, but checking the JWKS would be cleaner.
-- No CSRF tokens. Protection relies on the `SameSite=Lax` session cookie (most write routes also only accept JSON).
-- No rate limiting on any route.
-- The CSP still allows `'unsafe-inline'` scripts, which Next.js needs for hydration.
-- Upload type is checked by the MIME type the browser sends, not by the file content.
-- A role change in Entra ID only applies at the next sign-in. Existing sessions keep the old role until they expire.
+**Limits.**
+- The rate limit counters live in the memory of one server process. Several instances would each count on their own and would need a shared store such as Redis.
+- Someone removed from the Entra admin group keeps admin rights in an already open session until it expires (at most 12 hours). Checking the group on every request would mean a Microsoft Graph call per request.
+- Inline styles are still allowed, because React renders `style` attributes and a nonce cannot cover those. Scripts are nonce-only.
 - Demo mode has no authentication by design. It only turns on with `DEMO_MODE=true`, without Entra ID config, outside production builds, and the demo server listens on 127.0.0.1 only.
 
 ## Run it locally
@@ -72,7 +73,7 @@ Then open http://127.0.0.1:3000. `npm run demo` creates a SQLite database in `pr
 
 The clients (Acme Logistics AG, Globex Retail GmbH, Initech Insurance SE) and all people are made up. `npm run demo:reset` deletes the demo database.
 
-Other commands: `npm test`, `npm run typecheck`, `npm run build`.
+Other commands: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`.
 
 For a real setup, copy `.env.example` to `.env`, point `DATABASE_URL` at SQL Server, run `npm run setup` (migrations and seed), then `npm run dev`. Microsoft sign-in needs an Entra ID app registration with the redirect URI `/api/auth/microsoft/callback` and a `groups` claim; `scripts/create-entra-admin-groups.sh` sets up the admin group. The `Dockerfile` builds a standalone image that applies migrations on start.
 
@@ -80,7 +81,7 @@ For a real setup, copy `.env.example` to `.env`, point `DATABASE_URL` at SQL Ser
 
 This is a proof of concept based on an internal tool I built as a working student. For the public version I removed real clients, projects and people, the Azure infrastructure (private network, VPN, reverse proxy, deployment pipeline) and the internal documentation. I added the demo mode, the SQLite setup and the fictional seed data so it can run without any company account.
 
-What I would do next: verify the ID token signature via JWKS, add rate limiting and shorter sessions that rotate on role changes, run integration tests against a real SQL Server container, and drop the unused `isSuperAdmin` column.
+What I would do next: run integration tests against a real SQL Server container, and move the rate limit counters to a shared store if the app ever runs on more than one instance.
 
 ## License
 
