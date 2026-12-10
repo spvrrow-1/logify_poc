@@ -29,10 +29,6 @@ model User {
   firstName         String
   lastName          String
   role              String   @default("developer") // admin | developer
-  // Exactly one account carries this flag: the bootstrap admin, or whoever it
-  // was handed to. It only unlocks role management — everything else a normal
-  // admin can do, a superadmin can do too, and vice versa.
-  isSuperAdmin      Boolean  @default(false)
   // A new sign-in lands as pending and waits in the admin approval queue.
   // "rejected" doubles as "deactivated" — both mean no access.
   status            String   @default("pending") // pending | approved | rejected

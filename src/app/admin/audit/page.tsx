@@ -16,9 +16,9 @@ interface Filters {
   page?: string;
 }
 
-// Every admin, not only the superadmin: admins are the ones editing, locking
-// and deleting, so they are exactly who the log has to hold accountable — and
-// a log one person can read is a formality rather than a control.
+// Every admin can read the log: admins are the ones editing, locking and
+// deleting, so they are exactly who the log has to hold accountable, and a
+// log only one person can read is a formality rather than a control.
 export default async function AdminAuditPage({ searchParams }: { searchParams: Promise<Filters> }) {
   const user = await requireAdminPageUser();
   const filters = await searchParams;

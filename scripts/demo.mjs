@@ -36,7 +36,9 @@ if (env.AZURE_AD_TENANT_ID && env.AZURE_AD_CLIENT_ID && env.AZURE_AD_CLIENT_SECR
 
 const schema = "prisma/demo/schema.prisma";
 run("node", ["scripts/demo-schema.mjs"]);
-run("npx", ["prisma", "db", "push", "--schema", schema, "--skip-generate"]);
+// --accept-data-loss: a schema change may drop a column from an older demo
+// database. The demo only holds the fictional seed data.
+run("npx", ["prisma", "db", "push", "--schema", schema, "--skip-generate", "--accept-data-loss"]);
 run("npx", ["prisma", "generate", "--schema", schema]);
 run("npx", ["tsx", "prisma/seed.ts"]);
 run("npx", ["next", "dev", "--hostname", "127.0.0.1", "--port", process.env.PORT || "3000"]);
