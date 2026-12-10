@@ -1,5 +1,3 @@
-<!-- TODO Luca: rewrite 2-3 sentences in your own words before publishing. -->
-
 # Logify
 
 Logify is a web app for monthly timesheets and vacation tracking that I built for a 20-person IT consulting firm.
