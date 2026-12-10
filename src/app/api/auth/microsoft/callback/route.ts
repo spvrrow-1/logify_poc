@@ -4,7 +4,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
-import { createSession } from "@/lib/auth";
+import { createSession, revokeUserSessions } from "@/lib/auth";
 import { recordAudit } from "@/lib/audit";
 import { fullName, namesFromEmail, normalizeNamePart } from "@/lib/names";
 import {
@@ -16,6 +16,7 @@ import {
   isAdminGroupMember,
   OAUTH_COOKIE,
 } from "@/lib/entra";
+import { verifyIdToken } from "@/lib/idToken";
 
 // Opt-out switch for the approval queue: only the literal "false" turns it off,
 // so a missing or malformed value keeps approval required.
@@ -28,7 +29,8 @@ function requireAdminApproval(): boolean {
 // REQUIRE_ADMIN_APPROVAL=false). Admin is not granted here and cannot be
 // granted in the app at all: it mirrors membership of the Entra ID security
 // group named by AZURE_AD_ADMIN_GROUP_ID, re-read on every single sign-in, so
-// a change made in Entra takes effect the next time the person logs in.
+// a change made in Entra takes effect the next time the person logs in. When
+// the role changes, every older session of that person is ended.
 export async function GET(req: Request) {
   const base = appBaseUrl(req.url);
   const fail = (code: string) => NextResponse.redirect(new URL(`/login?error=${code}`, base));
@@ -45,13 +47,13 @@ export async function GET(req: Request) {
   const state = url.searchParams.get("state");
   if (!rawCookie || !code || !state) return fail("sso");
 
-  let saved: { state?: string; verifier?: string };
+  let saved: { state?: string; verifier?: string; nonce?: string };
   try {
     saved = JSON.parse(rawCookie);
   } catch {
     return fail("sso");
   }
-  if (!saved.verifier || saved.state !== state) return fail("sso");
+  if (!saved.verifier || !saved.nonce || saved.state !== state) return fail("sso");
 
   const tokenRes = await fetch(entraEndpoint(cfg.tenantId, "token"), {
     method: "POST",
@@ -70,31 +72,15 @@ export async function GET(req: Request) {
     return fail("sso");
   }
 
-  const { id_token: idToken } = await tokenRes.json();
+  const { id_token: idToken } = await tokenRes.json().catch(() => ({}));
   if (typeof idToken !== "string") return fail("sso");
 
-  // The id_token arrives directly from Microsoft's token endpoint over TLS
-  // (confidential client), so a signature check adds nothing — basic claim
-  // validation suffices.
-  let claims: {
-    aud?: string;
-    tid?: string;
-    exp?: number;
-    email?: string;
-    preferred_username?: string;
-    given_name?: string;
-    family_name?: string;
-    groups?: unknown;
-    [key: string]: unknown;
-  };
-  try {
-    claims = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString());
-  } catch {
+  const verified = await verifyIdToken(idToken, cfg, saved.nonce);
+  if (!verified.ok) {
+    console.warn("Entra ID token rejected:", verified.reason);
     return fail("sso");
   }
-  if (claims.aud !== cfg.clientId || claims.tid !== cfg.tenantId || (claims.exp ?? 0) * 1000 < Date.now()) {
-    return fail("sso");
-  }
+  const claims = verified.claims;
 
   const email = String(claims.email ?? claims.preferred_username ?? "").trim().toLowerCase();
   if (!email) return fail("sso");
@@ -141,6 +127,8 @@ export async function GET(req: Request) {
     if (Object.keys(data).length > 0) {
       const before = user;
       user = await prisma.user.update({ where: { id: user.id }, data });
+      // Sessions opened under the old role must not outlive it.
+      if (data.role) await revokeUserSessions(user.id);
       // The actor is the person signing in: nobody in the app made this
       // happen, and the log needs a name that explains where it came from.
       await recordAudit({

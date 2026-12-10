@@ -12,9 +12,12 @@ export async function GET(req: Request) {
 
   const state = randomBytes(16).toString("hex");
   const verifier = randomBytes(32).toString("base64url");
+  // Echoed back inside the signed ID token, which ties the token to this
+  // browser's sign-in attempt.
+  const nonce = randomBytes(16).toString("hex");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
 
-  (await cookies()).set(OAUTH_COOKIE, JSON.stringify({ state, verifier }), {
+  (await cookies()).set(OAUTH_COOKIE, JSON.stringify({ state, verifier, nonce }), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -28,6 +31,7 @@ export async function GET(req: Request) {
   url.searchParams.set("redirect_uri", entraRedirectUri(req.url));
   url.searchParams.set("scope", "openid profile email");
   url.searchParams.set("state", state);
+  url.searchParams.set("nonce", nonce);
   url.searchParams.set("code_challenge", challenge);
   url.searchParams.set("code_challenge_method", "S256");
   url.searchParams.set("prompt", "select_account");
